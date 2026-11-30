@@ -29,7 +29,7 @@ A native macOS player for local video files that looks and handles like a YouTub
 - **Resume where you left off**. A video with less than 10 seconds left counts as watched and starts over next time. When a video resumes, a "Start over" notice shows for a few seconds; the control bar also has a Start over button, and right-click › Play from beginning skips the resume.
 - **Autoplay** with YouTube's 5-second "Up next" countdown card.
 - Hover preview on the progress bar, theater mode, full screen and picture-in-picture.
-- The window height follows its content, so there is no empty space under the player.
+- Resize the window freely: the player is always the biggest 16:9 that fits, and the app never resizes the window on its own.
 - Opens files by drag and drop, ⌘O, or from Finder (LocalTube registers as an "Open With" app for mp4, mov and m4v).
 - **Recent** on the start screen: the last 8 videos you played, with thumbnails and watched bars. Click one to resume it; right-click to remove it, or Clear all. Clearing never forgets where you left off. While watching, the Home button in the title bar takes you back to it.
 

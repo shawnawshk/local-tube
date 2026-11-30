@@ -157,6 +157,8 @@ struct RecentCard: View {
 @MainActor
 struct WatchView: View {
     @Environment(PlayerModel.self) private var model
+    /// The title block can wrap, so it reports its real height; the player gets what's left.
+    @State private var infoHeight: CGFloat = 60
 
     private static let gap = WatchLayout.padding
 
@@ -169,28 +171,36 @@ struct WatchView: View {
             // Player + list share the width left after the outer padding and the divider.
             let available = geo.size.width - padding * 2 - Self.gap
             let listWidth = SplitLayout.listWidth(fraction: model.playlistFraction, available: available)
-            let playerWidth = fullscreen
+            let column = fullscreen
                 ? geo.size.width
                 : WatchLayout.playerWidth(contentWidth: geo.size.width, showsList: showsList, theater: theater,
                                           listFraction: model.playlistFraction)
-            // The window is sized to fit (WindowFitter); the cap only matters mid-resize.
-            let playerHeight = fullscreen ? geo.size.height : min(playerWidth * 9 / 16, geo.size.height)
+            let player = fullscreen
+                ? geo.size
+                : WatchLayout.playerSize(contentWidth: geo.size.width, contentHeight: geo.size.height,
+                                         showsList: showsList, theater: theater,
+                                         listFraction: model.playlistFraction, infoHeight: infoHeight)
 
             HStack(alignment: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: WatchLayout.infoSpacing) {
                     PlayerView()
-                        .frame(width: playerWidth, height: playerHeight)
+                        .frame(width: player.width, height: player.height)
                         .clipShape(RoundedRectangle(cornerRadius: fullscreen || theater ? 0 : 12))
                     if !fullscreen {
                         VideoInfoView()
                             .padding(.horizontal, theater ? Self.gap : 0)
                             .background(GeometryReader { info in
                                 Color.clear
-                                    .onAppear { model.setInfoHeight(info.size.height) }
-                                    .onChange(of: info.size.height) { model.setInfoHeight($1) }
+                                    .onAppear { infoHeight = info.size.height }
+                                    .onChange(of: info.size.height) { infoHeight = $1 }
                             })
                     }
                 }
+                .frame(width: player.width)
+                .frame(width: column) // a short window makes the player narrower than its column: centered
+                .padding(.top, fullscreen ? 0 : WatchLayout.topOffset(contentHeight: geo.size.height,
+                                                                      playerHeight: player.height,
+                                                                      theater: theater, infoHeight: infoHeight))
                 if showsList {
                     SplitDivider(width: Self.gap) { x in
                         // x is the divider's center; the list starts half a divider to its right.

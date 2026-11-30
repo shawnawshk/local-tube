@@ -186,20 +186,39 @@ final class WatchLayoutTests: XCTestCase {
         XCTAssert(WatchLayout.playerWidth(contentWidth: 1600, showsList: true, theater: false, listFraction: 0.3) == 1528 - 458.4)
     }
 
-    func testHeightFitsPlayerAndInfoExactly() {
-        // Plain numbers: written as a sum of integer literals, the assertion failed with both sides printing 633.
-        // 24 top + 513 player (912 * 9/16) + 12 + 60 info + 24 bottom
-        XCTAssert(WatchLayout.contentHeight(contentWidth: 960, showsList: false, theater: false, listFraction: 0.3,
-                                            infoHeight: 60) == 633)
-        // Theater: no top padding, player spans the whole width. 540 + 12 + 60 + 24
-        XCTAssert(WatchLayout.contentHeight(contentWidth: 960, showsList: false, theater: true, listFraction: 0.3,
-                                            infoHeight: 60) == 636)
+    func testTallWindowKeepsTheFullWidthPlayer() {
+        // 960 × 760: 912 wide → 513 tall; the rest of the height stays empty.
+        XCTAssert(WatchLayout.playerSize(contentWidth: 960, contentHeight: 760, showsList: false, theater: false,
+                                         listFraction: 0.3, infoHeight: 60) == CGSize(width: 912, height: 513))
     }
 
-    func testOpeningTheListMakesTheWindowShorter() {
-        let closed = WatchLayout.contentHeight(contentWidth: 1200, showsList: false, theater: false, listFraction: 0.3, infoHeight: 60)
-        let open = WatchLayout.contentHeight(contentWidth: 1200, showsList: true, theater: false, listFraction: 0.3, infoHeight: 60)
-        XCTAssert(open < closed)
+    func testShortWindowShrinksThePlayerToFitTheHeight() {
+        // 480 - 24 top - 12 - 60 info - 24 bottom = 360 tall → 640 wide, with or without the list.
+        let size = CGSize(width: 640, height: 360)
+        XCTAssert(WatchLayout.playerSize(contentWidth: 1200, contentHeight: 480, showsList: false, theater: false,
+                                         listFraction: 0.3, infoHeight: 60) == size)
+        XCTAssert(WatchLayout.playerSize(contentWidth: 1280, contentHeight: 480, showsList: true, theater: false,
+                                         listFraction: 0.3, infoHeight: 60) == size)
+    }
+
+    func testTallWindowPutsTwoFifthsOfTheSpareHeightAbove() {
+        // 960 × 760: 24 + 513 + 12 + 60 + 24 = 633 used, 127 spare → 50.8 above.
+        XCTAssert(abs(WatchLayout.topOffset(contentHeight: 760, playerHeight: 513, theater: false, infoHeight: 60) - 50.8) < 0.001)
+        // Theater 960 × 800: 540 + 12 + 60 + 24 = 636 used, 164 spare → 65.6 above.
+        XCTAssert(abs(WatchLayout.topOffset(contentHeight: 800, playerHeight: 540, theater: true, infoHeight: 60) - 65.6) < 0.001)
+    }
+
+    func testShortWindowHasNothingToSpare() {
+        // 1200 × 480: the player was shrunk to fit, so it stays at the top.
+        XCTAssert(WatchLayout.topOffset(contentHeight: 480, playerHeight: 360, theater: false, infoHeight: 60) == 0)
+    }
+
+    func testTheaterSpansTheWidthEvenWhenShort() {
+        // No top padding. Tall window: 16:9 across the width. Short: still full width, 560 - 12 - 60 - 24 = 464 tall.
+        XCTAssert(WatchLayout.playerSize(contentWidth: 960, contentHeight: 800, showsList: false, theater: true,
+                                         listFraction: 0.3, infoHeight: 60) == CGSize(width: 960, height: 540))
+        XCTAssert(WatchLayout.playerSize(contentWidth: 1200, contentHeight: 560, showsList: false, theater: true,
+                                         listFraction: 0.3, infoHeight: 60) == CGSize(width: 1200, height: 464))
     }
 }
 
